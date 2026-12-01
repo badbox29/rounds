@@ -15,6 +15,7 @@ No build tools, no npm, no framework. Static files on GitHub Pages and a Cloudfl
 - **Undo** on check-ins, archiving, deleting and note removal. It still works after the change has synced.
 - **Descriptions**: give an item an optional description — completion requirements, what done looks like — when you add it (**+ Add a description**) or later with **Edit**. It shows at the top of the open card (and as the preview until the first note), and archive search covers it.
 - **Edit** (title and description) and **delete** items, remove individual notes.
+- **Copy history**: copies an item's title, description and every update, timestamped and oldest first, as plain text — ready to paste into a ticket, email or status report. Works on active and archived items.
 - **Morning reminder** (optional): your Worker sends a "Time to make your rounds" notification through [ntfy](https://ntfy.sh) at a time, days and timezone you choose in Settings. One ntfy subscription reaches your phone and desktop. Includes **Send test**.
 - **Copy backup**: Settings → Your data copies every item and note as JSON.
 - **Light and dark mode** follow the system setting.
