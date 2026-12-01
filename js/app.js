@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.5.0';
+const APP_VERSION         = '2.6.0';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -828,10 +828,43 @@ function renderEncryptionSection() {
   btn.dataset.mode = dek ? 'change' : (App.e2e.mode || 'set');
 }
 
+// Settings is split into tabs; it reopens on the last one used. The reminder
+// tab loads its settings from the Worker only when it's shown.
+const SETTINGS_TABS = ['general', 'reminders', 'backup'];
+const TAB_KEY = 'rounds_settings_tab';
+
+function setSettingsTab(name) {
+  if (!SETTINGS_TABS.includes(name)) name = 'general';
+  for (const t of SETTINGS_TABS) {
+    const on = t === name;
+    const tab = $('tab-' + t);
+    tab.setAttribute('aria-selected', on);
+    tab.tabIndex = on ? 0 : -1;
+    $('panel-' + t).hidden = !on;
+  }
+  try { localStorage.setItem(TAB_KEY, name); } catch {}
+  if (name === 'reminders') renderReminderSection();
+  document.querySelector('#modal-settings .modal-body').scrollTop = 0;
+}
+
+document.querySelector('#modal-settings .tabs').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) setSettingsTab(t.dataset.tab);
+});
+document.querySelector('#modal-settings .tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const cur = SETTINGS_TABS.findIndex(t => $('tab-' + t).getAttribute('aria-selected') === 'true');
+  const next = SETTINGS_TABS[(cur + (e.key === 'ArrowRight' ? 1 : SETTINGS_TABS.length - 1)) % SETTINGS_TABS.length];
+  setSettingsTab(next);
+  $('tab-' + next).focus();
+  e.preventDefault();
+});
+
 function openSettings() {
   renderAccountSection();
   renderEncryptionSection();
-  renderReminderSection();
+  let last = 'general';
+  try { last = localStorage.getItem(TAB_KEY) || 'general'; } catch {}
   $('settings-worker-url').value = App.data.workerUrl || '';
   $('settings-signout-all').style.display = Auth.isGoogleAccount() ? '' : 'none';
   $('settings-sync-info').textContent = App.lastSyncAt
@@ -839,6 +872,7 @@ function openSettings() {
     : (App.lastSyncMsg ? `Last attempt: ${App.lastSyncMsg}` : 'Not synced yet on this device.');
   $('app-version').textContent = `Rounds v${APP_VERSION}`;
   openModal('modal-settings');
+  setSettingsTab(last);
 }
 
 async function switchAccount() {
@@ -1033,9 +1067,21 @@ $('settings-signout-all').addEventListener('click', async () => {
   toast(ok ? 'Signed out on all devices' : 'Couldn’t reach the sync server — try again.');
   if (ok) { closeModal('modal-settings'); handleAuthFailure(); }
 });
-$('settings-export').addEventListener('click', () => {
+function backupJson() {
   const { items, tombstones } = App.data;
-  copyText(JSON.stringify({ app: 'Rounds', exportedAt: new Date().toISOString(), items, tombstones }, null, 2), 'Backup copied ✓');
+  return JSON.stringify({ app: 'Rounds', version: APP_VERSION, exportedAt: new Date().toISOString(), items, tombstones }, null, 2);
+}
+$('settings-export').addEventListener('click', () => copyText(backupJson(), 'Backup copied ✓'));
+$('settings-download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([backupJson()], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `rounds-backup-${dayKey(Date.now())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Backup downloaded ✓');
 });
 
 $('settings-e2e-btn').addEventListener('click', e => {
@@ -1135,6 +1181,7 @@ function readReminder() {
 async function renderReminderSection() {
   const show = !isGuest() && !!getWorkerUrl();
   $('settings-reminder').style.display = show ? '' : 'none';
+  $('settings-reminder-off').style.display = show ? 'none' : '';
   if (!show) return;
   remMsg('Loading…');
   try {
