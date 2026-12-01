@@ -101,6 +101,8 @@ If someone else runs Rounds from your Pages site against their own Worker, they 
 2. Install the **ntfy** app (iOS, Android, or [ntfy.sh/app](https://ntfy.sh/app) on desktop) and subscribe to the topic shown in Rounds → Settings → Morning reminder. Subscribe on every device you want reminded.
 3. In Rounds, turn the reminder on, pick the time, days and timezone, tap **Send test**, then **Save reminder**.
 
+**Nag until done (optional):** tick **Keep reminding me until everything's seen**, then pick **every 1, 2, 3, 4 or 6 hours** and an **until** time. On reminder days, the Worker sends another notification each interval after the reminder time — "3 items still unseen today" (or a count-free message) — and stops for the day once everything's been seen. To know when to stop, the app reports today's date and its unseen/total counts to the Worker after each sync (`user:{id}:status`); turning the nag off deletes that status. If no device has reported in today, the nag says you haven't made your rounds yet.
+
 Using your own ntfy server: it must be reachable from Cloudflare over HTTPS. For iPhone notifications, a self-hosted server needs `upstream-base-url: "https://ntfy.sh"` in its config (Apple only delivers instant pushes through ntfy.sh's relay). If you set `auth-default-access: deny-all`, create a token with publish rights and paste it into **Access token**.
 
 How it behaves: reminders follow your timezone through daylight-saving changes, send at most once a day, and retry on later runs for up to an hour if ntfy can't be reached. Saving after today's time has passed starts tomorrow. The free Workers plan covers this easily (288 runs a day).
@@ -121,7 +123,7 @@ Open the app and choose **No — start fresh**, enter your Worker URL, then **Us
 - **Token → Google upgrade** requires a valid Google sign-in plus a request signed as the token account. The encrypted data moves as-is, so the passphrase keeps working. Afterwards the old account id returns `410 Gone`.
 - CORS is locked to `ALLOWED_ORIGINS`. `/auth/*` routes are rate-limited per IP; storage is rate-limited per account.
 
-**Reminder settings are not end-to-end encrypted.** The Worker has to read them to send, so `user:{id}:reminder` holds the time, days, timezone, ntfy server, topic and access token in plain form. They contain no task data, and the notification text is generic for the same reason: the Worker can't read your list.
+**Reminder settings (and, with nagging on, today's unseen/total counts) are not end-to-end encrypted.** The Worker has to read them to send, so `user:{id}:reminder` holds the time, days, timezone, ntfy server, topic and access token in plain form. They contain no task data, and the notification text is generic for the same reason: the Worker can't read your list.
 
 **What it doesn't protect against:** someone with access to an unlocked device or browser profile (data, token and data key sit in the browser's storage), or a compromised copy of the app's own code — the page is trusted, and so is Google's sign-in script it loads.
 

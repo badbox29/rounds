@@ -13,7 +13,7 @@
   <script src="https://accounts.google.com/gsi/client" async
           onload="window.gisReady=true;window.dispatchEvent(new Event('gis-ready'))"></script>
 
-  <link rel="stylesheet" href="css/styles.css?v=2.4.0">
+  <link rel="stylesheet" href="css/styles.css?v=2.5.0">
 </head>
 <body>
 
@@ -144,6 +144,26 @@
           <div class="form-label">Days</div>
           <div class="days" id="rem-days"></div>
         </div>
+        <div class="nag">
+          <label class="row gap-8 rem-switch"><input type="checkbox" id="nag-enabled"> Keep reminding me until everything’s seen</label>
+          <div class="nag-opts" id="nag-opts">
+            <div class="rem-grid nag-grid">
+              <div class="form-group" style="margin:0">
+                <label class="form-label" for="nag-every">Every</label>
+                <select class="input" id="nag-every">
+                  <option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="3">3 hours</option>
+                  <option value="4">4 hours</option><option value="6">6 hours</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0">
+                <label class="form-label" for="nag-until">Until</label>
+                <input class="input" type="time" id="nag-until" value="17:00">
+              </div>
+            </div>
+            <label class="row gap-8 f13"><input type="checkbox" id="nag-count" checked> Say how many items are left</label>
+            <div class="form-hint">Starts one interval after your reminder time, on the same days. While this is on, Rounds tells your Worker today’s date and how many items are still unseen — never what they are.</div>
+          </div>
+        </div>
         <div class="form-group" style="margin:0">
           <label class="form-label" for="rem-server">ntfy server</label>
           <input class="input" id="rem-server" placeholder="https://ntfy.sh" autocomplete="off" spellcheck="false">
@@ -229,7 +249,7 @@
   </div>
 </div>
 
-<script src="js/auth.js?v=2.4.0"></script>
-<script src="js/app.js?v=2.4.0"></script>
+<script src="js/auth.js?v=2.5.0"></script>
+<script src="js/app.js?v=2.5.0"></script>
 </body>
 </html>
