@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.4.0';
+const APP_VERSION         = '2.5.0';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -401,6 +401,7 @@ function needPassphrase(mode, remote = null) {
 }
 
 function syncSucceeded() {
+  if (App.nag) { if (!App.nag.loaded) loadNagState(); else reportStatus(); }
   App.failures = 0;
   App.lastSyncAt = Date.now();
   App.lastSyncMsg = 'ok';
@@ -863,6 +864,7 @@ async function switchAccount() {
   ls.remove(DEK_KEY);
   ls.remove(REG_KEY);
   App.e2e = { mode: null, remote: null, dismissed: false, overwriteKeyId: null, upgrade: false };
+  App.nag = { on: false, tz: deviceTz(), lastKey: null, loaded: false };
   clearDirty();
   const workerUrl = App.data.workerUrl;
   App.data = defaultData();
@@ -1052,7 +1054,8 @@ const randomTopic = () => 'rounds-' + [...randBytes(10)].map(b => (b % 36).toStr
 const appUrl = () => location.origin + location.pathname;
 
 function reminderDefaults() {
-  return { enabled: false, time: '08:00', days: [1, 2, 3, 4, 5], tz: deviceTz(), server: 'https://ntfy.sh', topic: randomTopic(), token: '' };
+  return { enabled: false, time: '08:00', days: [1, 2, 3, 4, 5], tz: deviceTz(), server: 'https://ntfy.sh', topic: randomTopic(), token: '',
+    nag: { enabled: false, every: 2, until: '17:00', showCount: true } };
 }
 
 async function reminderFetch(method, path, obj) {
@@ -1080,7 +1083,9 @@ function describeReminder(r) {
     : (r.days.join() === '1,2,3,4,5' ? 'weekdays' : DAY_ORDER.filter(d => r.days.includes(d)).map(d => DAY_LABELS[d]).join(', '));
   const [h, m] = r.time.split(':').map(Number);
   const t = new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `On — ${days} at ${t} (${r.tz.replace(/_/g, ' ')}).${r.lastError ? ' Last attempt failed: ' + r.lastError : ''}`;
+  const fmtHM = hm => { const [a, b] = hm.split(':').map(Number); return new Date(2000, 0, 1, a, b).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+  const nag = r.nag && r.nag.enabled ? ` Then every ${r.nag.every} hour${r.nag.every === 1 ? '' : 's'} until ${fmtHM(r.nag.until)} while anything’s unseen.` : '';
+  return `On — ${days} at ${t} (${r.tz.replace(/_/g, ' ')}).${nag}${r.lastError ? ' Last attempt failed: ' + r.lastError : ''}`;
 }
 
 function fillReminder(r) {
@@ -1097,6 +1102,12 @@ function fillReminder(r) {
   sel.value = r.tz;
   $('rem-days').innerHTML = DAY_ORDER.map(d =>
     `<label><input type="checkbox" value="${d}"${r.days.includes(d) ? ' checked' : ''} aria-label="${DAY_LABELS[d]}"><span>${DAY_LABELS[d]}</span></label>`).join('');
+  const nag = { enabled: false, every: 2, until: '17:00', showCount: true, ...(r.nag || {}) };
+  $('nag-enabled').checked = !!nag.enabled;
+  $('nag-every').value = String(nag.every);
+  $('nag-until').value = nag.until;
+  $('nag-count').checked = nag.showCount !== false;
+  $('nag-opts').hidden = !nag.enabled;
   $('rem-server').value = r.server || 'https://ntfy.sh';
   $('rem-topic').value = r.topic || randomTopic();
   $('rem-token').value = r.token || '';
@@ -1112,6 +1123,12 @@ function readReminder() {
     topic:   $('rem-topic').value.trim(),
     token:   $('rem-token').value.trim(),
     appUrl:  appUrl(),
+    nag: {
+      enabled:   $('nag-enabled').checked,
+      every:     +$('nag-every').value || 2,
+      until:     $('nag-until').value || '17:00',
+      showCount: $('nag-count').checked,
+    },
   };
 }
 
@@ -1124,6 +1141,7 @@ async function renderReminderSection() {
     const { res, data } = await reminderFetch('GET', id => `/storage/${id}/reminder`);
     const r = res.ok ? { ...reminderDefaults(), ...(data.value || {}) } : reminderDefaults();
     fillReminder(r);
+    if (res.ok) setNagState(data.value);
     remMsg(res.ok ? describeReminder(r) : (res.status === 404 ? 'Reminder is off.' : `Couldn’t load reminder settings (HTTP ${res.status}).`),
       res.ok || res.status === 404 ? '' : 'bad');
   } catch (e) {
@@ -1136,10 +1154,15 @@ $('rem-save').addEventListener('click', async () => {
   const r = readReminder();
   if (r.enabled && !r.days.length) return remMsg('Pick at least one day.', 'bad');
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(r.topic)) return remMsg('Topic: letters, numbers, - or _ only.', 'bad');
+  if (r.enabled && r.nag.enabled && r.nag.until <= r.time) return remMsg('“Until” must be later than the reminder time.', 'bad');
   $('rem-save').disabled = true;
   try {
     const { res, data } = await reminderFetch('PUT', id => `/storage/${id}/reminder`, r);
-    if (res.ok) { fillReminder({ ...reminderDefaults(), ...data.value }); remMsg('Saved. ' + describeReminder(data.value), 'good'); }
+    if (res.ok) {
+      fillReminder({ ...reminderDefaults(), ...data.value });
+      remMsg('Saved. ' + describeReminder(data.value), 'good');
+      setNagState(data.value);
+    }
     else remMsg(data.error || `Couldn’t save (HTTP ${res.status}).`, 'bad');
   } catch (e) { remMsg(e.message || 'Couldn’t reach your Worker.', 'bad'); }
   finally { $('rem-save').disabled = false; }
@@ -1159,6 +1182,47 @@ $('rem-test').addEventListener('click', async () => {
 });
 
 $('rem-copy').addEventListener('click', () => copyText($('rem-topic').value, 'Topic copied ✓'));
+$('nag-enabled').addEventListener('change', e => { $('nag-opts').hidden = !e.target.checked; });
+
+// ── Nag status ────────────────────────────────────────────────────
+// While nagging is on, tell the Worker today's date and how many items are
+// still unseen (never which), so its hourly-ish nags stop once you're done.
+// Loaded once per visit, then reported after syncs whenever it changes.
+App.nag = { on: false, tz: deviceTz(), lastKey: null, loaded: false };
+
+function setNagState(r) {
+  App.nag.on = !!(r && r.enabled && r.nag && r.nag.enabled);
+  App.nag.tz = (r && r.tz) || deviceTz();
+  App.nag.lastKey = null;
+  App.nag.loaded = true;
+  reportStatus();
+}
+
+async function loadNagState() {
+  App.nag.loaded = true;
+  try {
+    const { res, data } = await reminderFetch('GET', id => `/storage/${id}/reminder`);
+    if (res.ok) setNagState(data.value);
+  } catch {}
+}
+
+function dateIn(tz) {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch { return dayKey(Date.now()); }
+}
+
+async function reportStatus() {
+  if (!App.nag.on || !canSync()) return;
+  const active = tasks().filter(([, it]) => it.status !== 'done').map(([, it]) => it);
+  const status = { date: dateIn(App.nag.tz), unseen: active.filter(it => !seenToday(it)).length, total: active.length };
+  const key = `${status.date}|${status.unseen}|${status.total}`;
+  if (key === App.nag.lastKey) return;
+  App.nag.lastKey = key;
+  try {
+    const { res } = await reminderFetch('PUT', id => `/storage/${id}/status`, status);
+    if (!res.ok) App.nag.lastKey = null;
+  } catch { App.nag.lastKey = null; }
+}
 
 // ── Passphrase dialog ─────────────────────────────────────────────
 // Modes: set (first time, or upgrading an unencrypted account), enter (a new
