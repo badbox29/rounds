@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.3.0';
+const APP_VERSION         = '2.4.0';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -532,8 +532,45 @@ function appConfirm({ title, message, confirmLabel = 'OK', danger = false, copyV
 }
 
 async function copyText(text, okMsg) {
-  try { await navigator.clipboard.writeText(text); toast(okMsg); }
-  catch { toast('Couldn’t copy — select the text and copy it manually.'); }
+  try { await navigator.clipboard.writeText(text); toast(okMsg); return; } catch {}
+  // Fallback for browsers that refuse the async clipboard API.
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (ok) { toast(okMsg); return; }
+  } catch {}
+  toast('Couldn’t copy — your browser blocked clipboard access.');
+}
+
+// Plain-text history of one item, oldest update first, for pasting into a
+// ticket, email or status report.
+function historyText(it) {
+  const stamp = t => new Date(t).toLocaleString(undefined,
+    { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const notes = (it.notes || []).slice().sort((a, b) => a.at - b.at);
+  const end   = it.status === 'done' ? (it.doneAt || Date.now()) : Date.now();
+  const days  = daysBetween(it.createdAt, end) + 1;
+  const lines = [it.title];
+  if (it.description) lines.push(it.description);
+  lines.push([
+    `Opened ${fmtDay(it.createdAt)}`,
+    it.status === 'done' ? `done ${fmtDay(it.doneAt)}` : null,
+    `${days} day${days === 1 ? '' : 's'}`,
+    `${notes.length} update${notes.length === 1 ? '' : 's'}`,
+  ].filter(Boolean).join(' · '));
+  lines.push('');
+  if (!notes.length) lines.push('(no updates yet)');
+  for (const n of notes) {
+    const text = (n.text || '').trim();
+    lines.push(`${stamp(n.at)} — ${text ? text.replace(/\n+/g, '\n    ') : '(checked in, no notes)'}`);
+  }
+  return lines.join('\n');
 }
 
 // ── Board rendering ───────────────────────────────────────────────
@@ -571,9 +608,10 @@ function card(id, it, archived) {
       ? `<form class="edit" data-act="edit-save"><label class="form-label" for="r-${sid}">Title</label><input id="r-${sid}" value="${esc(dt)}" maxlength="200"><label class="form-label" for="d-${sid}">Description</label><textarea id="d-${sid}" rows="3" maxlength="2000" placeholder="Completion requirements — what does done look like?">${esc(dd)}</textarea><div class="note-row"><button class="btn pri">Save</button><button type="button" class="btn btn-ghost" data-act="edit-cancel">Cancel</button></div></form>`
       : (it.description ? `<div class="desc"><div class="desc-label">Description</div><p>${esc(it.description)}</p></div>` : '');
     const editBtn = `<button class="btn btn-ghost" type="button" data-act="edit">${it.description ? 'Edit' : 'Edit / add description'}</button>`;
+    const historyBtn = `<button class="btn btn-ghost" type="button" data-act="copy-history" title="Copy this item’s timestamped history"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Copy history</button>`;
     body = archived
-      ? `<div class="body">${top}${log}<div class="actions"><button class="btn pri" type="button" data-act="reopen">Put back on rounds</button>${editBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`
-      : `<div class="body">${top}<form data-act="note"><textarea id="n-${sid}" placeholder="What’s the status today?" aria-label="Today’s note">${esc(View.drafts[id] || '')}</textarea><div class="note-row"><button class="btn pri">Log note</button><button type="button" class="btn" data-act="touch">Seen, no notes</button></div></form>${log}<div class="actions"><button class="btn" type="button" data-act="done">Mark done &amp; archive</button>${editBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`;
+      ? `<div class="body">${top}${log}<div class="actions"><button class="btn pri" type="button" data-act="reopen">Put back on rounds</button>${editBtn}${historyBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`
+      : `<div class="body">${top}<form data-act="note"><textarea id="n-${sid}" placeholder="What’s the status today?" aria-label="Today’s note">${esc(View.drafts[id] || '')}</textarea><div class="note-row"><button class="btn pri">Log note</button><button type="button" class="btn" data-act="touch">Seen, no notes</button></div></form>${log}<div class="actions"><button class="btn" type="button" data-act="done">Mark done &amp; archive</button>${editBtn}${historyBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`;
   }
   return `<li class="card${seen ? ' seen' : ''}${isOpen ? ' open' : ''}" data-id="${sid}"><button class="head" type="button" data-act="toggle" aria-expanded="${isOpen}"><span class="tick">${seen ? '✓' : ''}</span><span class="t">${esc(it.title)}</span><span class="meta">${meta}</span>${isOpen ? '' : (n && n.text ? `<span class="peek">${esc(n.text)}</span>` : (it.description ? `<span class="peek">${esc(it.description)}</span>` : ''))}</button>${body}</li>`;
 }
@@ -697,6 +735,8 @@ function onMainClick(e) {
       cur.notes = [...(cur.notes || []), { ...gone, id: newId() }].sort((x, y) => x.at - y.at);
       saveTask(id, cur);
     });
+  } else if (act === 'copy-history') {
+    copyText(historyText(it), 'History copied ✓');
   } else if (act === 'edit') {
     View.editing = id; render();
     $((it.description ? 'd-' : 'r-') + id)?.focus();
