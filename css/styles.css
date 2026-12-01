@@ -234,3 +234,17 @@ select.input { appearance: auto; min-height: 46px; }
 .nag-opts { display: grid; gap: 10px; }
 .nag-opts[hidden] { display: none; }
 .nag-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+/* ── Settings tabs ───────────────────────────────────────────── */
+.tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px; margin: 6px 20px 6px; padding: 4px; background: var(--soft); border-radius: 12px; }
+.tab {
+  min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+  font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer; padding: 0 6px; white-space: nowrap;
+}
+.tab[aria-selected="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.tab-panel[hidden] { display: none; }
+#modal-settings .modal { display: flex; flex-direction: column; max-height: calc(100dvh - 12vh); }
+#modal-settings .modal-body { overflow-y: auto; }
+@media (max-width: 600px) { #modal-settings .modal { max-height: calc(100dvh - 24px); } }
+@media (max-width: 420px) { .tabs { margin-inline: 14px; } .tab { font-size: 14px; padding: 0 2px; } }
+#modal-settings .tab-panel > .settings-section:first-child { padding-top: 10px; }
