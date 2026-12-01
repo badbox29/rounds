@@ -27,6 +27,9 @@
  * Worker (see README). Each run sends an ntfy notification to every account whose
  * reminder time has come (in its own timezone), at most once a day.
  * Settings live at user:{id}:reminder, with an index key rindex:{id}.
+ * Optional nag: after the reminder, repeat every N hours until a cut-off time
+ * while the app's reported status (user:{id}:status — today's date and how
+ * many items are unseen) says anything is left.
  *
  * Account ids:
  *   google:{sub}  — Google accounts (signed with a Worker-minted write key)
@@ -468,7 +471,18 @@ async function handleStorage(request, env, pathname, cors) {
       await kv.put(kvKey, JSON.stringify(clean.value), { expirationTtl: KV_TTL });
       if (clean.value.enabled) await kv.put(`rindex:${token}`, '1');
       else await kv.delete(`rindex:${token}`);
+      // The app only reports daily status while nagging is on; drop it otherwise.
+      if (!(clean.value.enabled && clean.value.nag.enabled)) await kv.delete(`user:${token}:status`);
       return respond({ ok: true, value: clean.value }, 200, cors);
+    }
+
+    if (userKey === 'status') {
+      const { date, unseen, total } = parsed;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !Number.isInteger(unseen) || !Number.isInteger(total)
+          || unseen < 0 || total < 0 || unseen > total || total > 100000)
+        return respond({ error: 'Invalid status' }, 400, cors);
+      await kv.put(kvKey, JSON.stringify({ date, unseen, total, at: Date.now() }), { expirationTtl: 60 * 60 * 24 * 30 });
+      return respond({ ok: true }, 200, cors);
     }
 
     await kv.put(kvKey, JSON.stringify(parsed), { expirationTtl: KV_TTL });
@@ -503,9 +517,14 @@ function localParts(ms, tz) {
 }
 const toMinutes = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
-// Validate and normalise reminder settings from the app. Keeps lastSent from
-// the stored copy, and if the time has already passed today, counts today as
-// done so saving at 8:20 for 8:00 doesn't fire immediately.
+// Validate and normalise reminder settings from the app.
+//   sentOn   — local date a reminder was actually sent (kept across saves, so
+//              moving the time later the same day doesn't send twice)
+//   skipDate — set when saving after today's time has already passed, so
+//              saving at 8:20 for 8:00 waits until tomorrow. Recomputed on
+//              every save, so moving the time later today still fires.
+// (v2.3.0 used a single lastSent field for both; it's dropped here, which is
+// what un-sticks a reminder that was wrongly marked done.)
 function cleanReminder(r, prev, now = Date.now()) {
   if (!r || typeof r !== 'object') return { error: 'Invalid settings' };
   const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time || '') ? r.time : null;
@@ -527,28 +546,58 @@ function cleanReminder(r, prev, now = Date.now()) {
   let appUrl = '';
   try { if (r.appUrl) { const u = new URL(String(r.appUrl)); if (u.protocol === 'https:' || u.hostname === 'localhost') appUrl = u.href.slice(0, 300); } } catch {}
 
-  const value = { enabled: !!r.enabled, time, days, tz, server, topic, token: tokenStr, appUrl, lastSent: prev?.lastSent || '' };
+  // Nag: repeat every `every` hours after the reminder until `until`.
+  const n = r.nag && typeof r.nag === 'object' ? r.nag : {};
+  const nag = {
+    enabled:   !!n.enabled,
+    every:     Number.isInteger(n.every) && n.every >= 1 && n.every <= 12 ? n.every : 2,
+    until:     /^([01]\d|2[0-3]):[0-5]\d$/.test(n.until || '') ? n.until : '17:00',
+    showCount: n.showCount !== false,
+  };
+  if (nag.enabled && toMinutes(nag.until) <= toMinutes(time))
+    return { error: 'The “until” time must be later than the reminder time' };
+
+  const value = { enabled: !!r.enabled, time, days, tz, server, topic, token: tokenStr, appUrl, nag,
+    sentOn: prev?.sentOn || '', nagSent: prev?.nagSent || '', skipDate: '' };
   const lp = localParts(now, tz);
-  if (value.enabled && lp.minutes >= toMinutes(time)) value.lastSent = lp.date;
+  if (value.enabled && lp.minutes >= toMinutes(time)) value.skipDate = lp.date;
   return { value };
 }
 
-async function sendNtfy(r, test = false) {
+async function sendNtfy(r, test = false, message = '') {
   const headers = { 'Content-Type': 'application/json' };
   if (r.token) headers.Authorization = `Bearer ${r.token}`;
   const msg = {
     topic: r.topic,
     title: 'Rounds',
-    message: test ? 'Test reminder — notifications are working.' : 'Time to make your rounds.',
+    message: message || (test ? 'Test reminder — notifications are working.' : 'Time to make your rounds.'),
     tags: ['clipboard'],
   };
   if (r.appUrl) msg.click = r.appUrl;
   try {
     const res = await fetch(r.server + '/', { method: 'POST', headers, body: JSON.stringify(msg), signal: AbortSignal.timeout(10000) });
-    return { ok: res.ok, status: res.status };
+    if (res.ok) return { ok: true, status: res.status };
+    return { ok: false, status: res.status, error: await describeFailure(res) };
   } catch (e) {
-    return { ok: false, status: 0, error: String(e && e.message || e) };
+    return { ok: false, status: 0, error: `couldn’t connect: ${String(e && e.message || e).slice(0, 120)}` };
   }
+}
+
+// Say who refused a send and why, so a 403 from ntfy can be told apart from
+// one of Cloudflare's own error pages (e.g. error 1000/1014) or a proxy.
+async function describeFailure(res) {
+  const text = (await res.text().catch(() => '')).slice(0, 4000);
+  try {
+    const j = JSON.parse(text);
+    if (j && (j.error || j.code)) return `ntfy says ${res.status}: ${j.error || ''}${j.code ? ` (code ${j.code})` : ''}`.trim();
+  } catch {}
+  const cfErr  = text.match(/Error\s*(?:code\s*)?(\d{3,4})/i);
+  const title  = text.match(/<title[^>]*>([^<]{1,120})<\/title>/i);
+  const server = res.headers.get('server') || '';
+  if (/cloudflare/i.test(server) && /<html/i.test(text))
+    return `blocked by Cloudflare (HTTP ${res.status}${cfErr ? `, error ${cfErr[1]}` : ''}${title ? `: ${title[1].trim()}` : ''})`;
+  const plain = text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return `HTTP ${res.status}${server ? ` from ${server}` : ''}${plain ? `: ${plain}` : ''}`;
 }
 
 // Cron entry: send every reminder that's due now.
@@ -567,13 +616,41 @@ async function runReminders(env, now) {
       try { lp = localParts(now, r.tz); } catch { continue; }
       const target = toMinutes(r.time);
       if (!r.days.includes(lp.dow)) continue;
-      if (lp.minutes < target || lp.minutes >= target + REMINDER_GRACE_MIN) continue;
-      if (r.lastSent === lp.date) continue;
-      const res = await sendNtfy(r);
-      // On failure, leave lastSent alone so the next run (within the grace
-      // window) tries again.
-      if (res.ok) { r.lastSent = lp.date; r.lastError = ''; sent++; }
-      else r.lastError = `${new Date(now).toISOString()} HTTP ${res.status}${res.error ? ' ' + res.error : ''}`;
+
+      // 1. The morning reminder.
+      if (lp.minutes >= target && lp.minutes < target + REMINDER_GRACE_MIN
+          && r.sentOn !== lp.date && r.skipDate !== lp.date) {
+        const res = await sendNtfy(r);
+        // On failure, leave sentOn alone so the next run (within the grace
+        // window) tries again.
+        if (res.ok) { r.sentOn = lp.date; delete r.lastSent; r.lastError = ''; sent++; }
+        else r.lastError = `${new Date(now).toISOString()} — ${res.error || `HTTP ${res.status}`}`;
+        await kv.put(key, JSON.stringify(r), { expirationTtl: KV_TTL });
+        continue;
+      }
+
+      // 2. Nags: one per `every`-hour slot after the reminder, before `until`.
+      const nag = r.nag;
+      if (!nag || !nag.enabled) continue;
+      const every = nag.every * 60, until = toMinutes(nag.until);
+      if (lp.minutes < target + every || lp.minutes >= until) continue;
+      const slot = Math.floor((lp.minutes - target) / every);
+      const slotKey = `${lp.date}#${slot}`;
+      if (r.nagSent === slotKey) continue;
+
+      let st = null;
+      try { st = JSON.parse(await kv.get(`user:${id}:status`, { type: 'text' }) || 'null'); } catch {}
+      const today = st && st.date === lp.date ? st : null;
+      if (today && (today.unseen === 0 || today.total === 0)) continue;   // all seen, or nothing on the list
+      if (!today && st && st.total === 0) continue;                       // nothing on the list last time we heard
+      const message = !today
+        ? 'You haven’t made your rounds yet today.'
+        : (nag.showCount
+            ? `${today.unseen} item${today.unseen === 1 ? '' : 's'} still unseen today.`
+            : 'Some items are still unseen today.');
+      const res = await sendNtfy(r, false, message);
+      if (res.ok) { r.nagSent = slotKey; r.lastError = ''; sent++; }
+      else r.lastError = `${new Date(now).toISOString()} — ${res.error || `HTTP ${res.status}`}`;
       await kv.put(key, JSON.stringify(r), { expirationTtl: KV_TTL });
     }
     cursor = listed.list_complete ? undefined : listed.cursor;
@@ -594,12 +671,16 @@ async function handleReminderTest(request, env, pathname, cors) {
   try { body = JSON.parse(bodyText || ''); } catch { return respond({ error: 'Invalid JSON' }, 400, cors); }
   const auth = await checkAuth(request, id, cors, bodyText, env);
   if (!auth.ok) return auth.res;
-  const rl = await slidingLimit(env, `rl:rtest:${id}`, 10, 3600);
-  if (rl) return tooMany(rl, cors);
+  const rl = await slidingLimit(env, `rl:rtest:${id}`, 30, 3600);
+  if (rl) {
+    const mins = Math.ceil(rl.retryAfter / 60);
+    return respond({ error: `Rounds test limit reached (30 an hour). Try again in ${mins} minute${mins === 1 ? '' : 's'}.` },
+      429, { ...cors, 'Retry-After': String(rl.retryAfter) });
+  }
   const clean = cleanReminder({ ...body, enabled: false }, null);
   if (clean.error) return respond({ error: clean.error }, 400, cors);
   const res = await sendNtfy(clean.value, true);
-  return respond({ ok: res.ok, status: res.status, error: res.ok ? undefined : (res.error || `ntfy returned HTTP ${res.status}`) }, 200, cors);
+  return respond({ ok: res.ok, status: res.status, error: res.ok ? undefined : (res.error || `HTTP ${res.status}`) }, 200, cors);
 }
 
 // ── Body helper ────────────────────────────────────────────────────────────
