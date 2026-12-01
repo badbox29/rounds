@@ -228,3 +228,9 @@ select.input { appearance: auto; min-height: 46px; }
 .rem-msg.bad { color: var(--red); }
 .rem-msg.good { color: var(--green); }
 .settings-section a { color: var(--seen); }
+
+/* ── Nag options ─────────────────────────────────────────────── */
+.nag { display: grid; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--soft); }
+.nag-opts { display: grid; gap: 10px; }
+.nag-opts[hidden] { display: none; }
+.nag-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
