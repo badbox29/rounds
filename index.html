@@ -13,7 +13,7 @@
   <script src="https://accounts.google.com/gsi/client" async
           onload="window.gisReady=true;window.dispatchEvent(new Event('gis-ready'))"></script>
 
-  <link rel="stylesheet" href="css/styles.css?v=2.5.0">
+  <link rel="stylesheet" href="css/styles.css?v=2.6.0">
 </head>
 <body>
 
@@ -67,8 +67,14 @@
       <h2 class="modal-title" id="settings-title">Settings</h2>
       <button class="modal-close" type="button" data-close="modal-settings" aria-label="Close">✕</button>
     </div>
+    <div class="tabs" role="tablist" aria-label="Settings sections">
+      <button class="tab" role="tab" id="tab-general" aria-controls="panel-general" data-tab="general" type="button">General</button>
+      <button class="tab" role="tab" id="tab-reminders" aria-controls="panel-reminders" data-tab="reminders" type="button">Reminders</button>
+      <button class="tab" role="tab" id="tab-backup" aria-controls="panel-backup" data-tab="backup" type="button">Backup/Export</button>
+    </div>
     <div class="modal-body">
 
+     <div class="tab-panel" role="tabpanel" id="panel-general" aria-labelledby="tab-general" data-panel="general">
       <section class="settings-section">
         <div class="settings-section-header">
           Account <span id="settings-auth-badge" class="auth-badge auth-badge-guest">Guest</span>
@@ -126,6 +132,10 @@
         <div><button class="btn btn-outline btn-sm" id="settings-e2e-btn" type="button">Change passphrase</button></div>
       </section>
 
+     </div>
+
+     <div class="tab-panel" role="tabpanel" id="panel-reminders" aria-labelledby="tab-reminders" data-panel="reminders" hidden>
+      <p class="f13 lh muted" id="settings-reminder-off" style="display:none;margin:4px 0 0">Reminders are sent by your Worker, so they need a synced account. Create one on the General tab.</p>
       <section class="settings-section" id="settings-reminder" style="display:none;">
         <div class="settings-section-header">Morning reminder</div>
         <p class="f13 lh muted" style="margin:0">Your Worker sends a notification through <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> at this time. Subscribe to the topic in the ntfy app on your phone and computer.</p>
@@ -188,18 +198,30 @@
         </div>
       </section>
 
+     </div>
+
+     <div class="tab-panel" role="tabpanel" id="panel-backup" aria-labelledby="tab-backup" data-panel="backup" hidden>
       <section class="settings-section">
         <div class="settings-section-header">Your data</div>
+        <p class="f13 lh muted" style="margin:0">Every task, description and note, unencrypted. Keep backups somewhere safe.</p>
         <div class="settings-row">
           <div>
             <div class="settings-row-label">Copy backup</div>
-            <div class="settings-row-sub">All tasks and notes as JSON.</div>
+            <div class="settings-row-sub">Puts the backup on the clipboard as JSON.</div>
           </div>
           <button class="btn btn-outline btn-sm" id="settings-export" type="button">Copy</button>
         </div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Download backup</div>
+            <div class="settings-row-sub">Saves it as a .json file.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="settings-download" type="button">Download</button>
+        </div>
       </section>
+     </div>
 
-      <p class="f13 muted" id="app-version" style="margin:.5rem 0 0"></p>
+      <p class="f13 muted" id="app-version" style="margin:.75rem 0 0"></p>
     </div>
   </div>
 </div>
@@ -249,7 +271,7 @@
   </div>
 </div>
 
-<script src="js/auth.js?v=2.5.0"></script>
-<script src="js/app.js?v=2.5.0"></script>
+<script src="js/auth.js?v=2.6.0"></script>
+<script src="js/app.js?v=2.6.0"></script>
 </body>
 </html>
