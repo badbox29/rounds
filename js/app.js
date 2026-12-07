@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.6.0';
+const APP_VERSION         = '2.6.1';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never

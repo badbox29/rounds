@@ -1232,8 +1232,12 @@ const Auth = (() => {
     const existingFirst = d?.firstName || '';
     const existingLast  = d?.lastName  || '';
     const existingUser  = d?.username  || '';
-    const title = isGuest() ? 'Create Your Account' : 'Start Fresh';
-    const intro = isGuest()
+    // A brand-new device has no authMethod yet, which isGuest() also counts as
+    // a guest. Only someone who actually chose guest mode is upgrading here;
+    // a new device is starting fresh and Back should return to the welcome screen.
+    const upgradingGuest = d?.authMethod === 'guest';
+    const title = upgradingGuest ? 'Create Your Account' : 'Start Fresh';
+    const intro = upgradingGuest
       ? `Set up your account to save your data across devices. Everything you've done as a guest comes with you.`
       : 'Tell us a little about yourself to get started.';
 
@@ -1285,7 +1289,7 @@ const Auth = (() => {
 
     // Back: guests close modal, new users go to S1
     document.getElementById('auth-btn-back').addEventListener('click', () => {
-      if(isGuest()) { C.closeModal('modal-account-setup'); } else { showAccountSetup(); }
+      if(upgradingGuest) { C.closeModal('modal-account-setup'); } else { showAccountSetup(); }
     });
 
     const firstInput  = document.getElementById('auth-fresh-firstname');
