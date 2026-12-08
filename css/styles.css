@@ -2,23 +2,134 @@
    visit and chart daily. Scrubs-blue band, white chart paper, red-pen accent
    for anything overdue. Barlow Condensed + Barlow, like printed hospital forms. */
 
+/* Colourways. Every scheme is three tones: a deep BAND, a light PAGE (paper,
+   rules and text are tinted from it), and one ACCENT. Same set as Recall.
+     --band, --band-ink             header band and its text
+     --bg, --paper, --soft, --line  page ground, cards, wells, rules
+     --ink, --muted                 text
+     --brass                        accent as seen on the band (strip, tab underline)
+     --tab-line                     active-tab underline (defaults to --brass)
+     --fill, --on-fill              accent as a button, seen tick, selected chip
+     --accent                       accent on the page (links, focus, open card)
+   Plain [data-scheme] selectors, so a preview card can wear a scheme. */
+
+/* ── Blue Scrubs (default, id "rounds") — scrubs blue band, chart-white page ── */
+:root, [data-scheme=rounds] {
+  --band:  light-dark(#2f6d9e, #1b4568);   --band-ink: #ffffff;
+  --bg:    light-dark(#eef3f7, #0e161e);   --paper: light-dark(#ffffff, #16212c);
+  --soft:  light-dark(#f5f8fb, #1b2834);   --line:  light-dark(#d9e2ea, #26343f);
+  --ink:   light-dark(#14202b, #e6edf3);   --muted: light-dark(#5b6b7a, #94a5b5);
+  --brass: #ffffff; --fill: light-dark(#2f6d9e, #3b7fb6); --on-fill: #ffffff;
+  --accent: light-dark(#2f6d9e, #80b7e2);
+  --tab-line: var(--brass);
+}
+/* ── Pink Scrubs — rose band, blush-white page ── */
+[data-scheme=pink] {
+  --band:  light-dark(#b03a68, #6b2142);   --band-ink: #ffffff;
+  --bg:    light-dark(#fbf0f4, #150d11);   --paper: light-dark(#ffffff, #21151b);
+  --soft:  light-dark(#fdf5f8, #2a1a22);   --line:  light-dark(#efd6e0, #3b2630);
+  --ink:   light-dark(#2b1520, #f6e8ee);   --muted: light-dark(#7a5866, #b89aa8);
+  --brass: #ffd0e2; --fill: light-dark(#c2457a, #e07aa4); --on-fill: light-dark(#ffffff, #2a0f1c);
+  --accent: light-dark(#a8325f, #f29cc0);
+  --tab-line: var(--brass);
+}
+/* ── Polestar — Void, Snow, Swedish Gold ── */
+[data-scheme=polestar] {
+  --band:  light-dark(#1d1f22, #141518);   --band-ink: #f2f2ee;
+  --bg:    light-dark(#f2f2ee, #101113);   --paper: light-dark(#fcfcfa, #18191c);
+  --soft:  light-dark(#e8e8e3, #1f2124);   --line:  light-dark(#d9d9d2, #2a2d31);
+  --ink:   light-dark(#1d1f22, #ecece8);   --muted: light-dark(#62656a, #9b9ea3);
+  --brass: #d4a13e; --fill: light-dark(#d4a13e, #dcac4c); --on-fill: #1d1f22;
+  --accent: light-dark(#8a6516, #e0b55e);
+  --tab-line: var(--brass);
+}
+/* ── Ferrari — Rosso Corsa band, warm ivory page, Giallo Modena ── */
+[data-scheme=ferrari] {
+  --band:  light-dark(#d40000, #7a0a0f);   --band-ink: #fff8ec;
+  --bg:    light-dark(#f6f2ec, #120d0d);   --paper: light-dark(#fffcf7, #1b1414);
+  --soft:  light-dark(#efe8df, #241a1a);   --line:  light-dark(#e2d8cc, #352626);
+  --ink:   light-dark(#1c1414, #f3ebe6);   --muted: light-dark(#6e605c, #b3a39f);
+  --brass: #ffd100; --fill: light-dark(#ffcc00, #ffd426); --on-fill: #1c1414;
+  --accent: light-dark(#8a6700, #ffd84a);
+  --tab-line: var(--brass);
+}
+/* ── Porsche 911 GT3 RS — Graphite band, GT Silver page, Python Green ── */
+[data-scheme=porsche] {
+  --band:  light-dark(#1e1f22, #121315);   --band-ink: #f2f3f3;
+  --bg:    light-dark(#eaecec, #111213);   --paper: light-dark(#fbfbfb, #191a1c);
+  --soft:  light-dark(#dfe2e3, #212225);   --line:  light-dark(#c4c9cb, #2d2f33);
+  --ink:   light-dark(#1e1f22, #eaecec);   --muted: light-dark(#5c6064, #9ca1a5);
+  --brass: #6cc04a; --fill: light-dark(#5aad34, #6cc04a); --on-fill: #0e1a0a;
+  --accent: light-dark(#2e7614, #82d35f);
+  --tab-line: var(--brass);
+}
+/* ── BMW M — M navy band, Alpine White page, M Blue; the tab wears the M stripe ── */
+[data-scheme=bmw] {
+  --band:  light-dark(#15224a, #0f1733);   --band-ink: #eef3fb;
+  --bg:    light-dark(#eef1f5, #0e1220);   --paper: light-dark(#fbfcfe, #151a2a);
+  --soft:  light-dark(#e3e8ef, #1c2235);   --line:  light-dark(#cfd7e2, #28304a);
+  --ink:   light-dark(#121a33, #e5eaf3);   --muted: light-dark(#56617a, #97a3bb);
+  --brass: #81c4ff; --fill: light-dark(#1c69d4, #3b86ec); --on-fill: light-dark(#ffffff, #06122e);
+  --accent: light-dark(#1556b0, #7db8ff);
+  --tab-line: linear-gradient(90deg, #81c4ff 0 33.3%, #2a5ca8 33.3% 66.6%, #e7222e 66.6%);
+}
+/* ── Mercedes-AMG — Obsidian band, Silver Arrows page, Petronas teal ── */
+[data-scheme=amg] {
+  --band:  light-dark(#131517, #0c0e0f);   --band-ink: #e9ecee;
+  --bg:    light-dark(#e4e7e9, #0e1011);   --paper: light-dark(#f9fafb, #161819);
+  --soft:  light-dark(#d8dcdf, #1d2022);   --line:  light-dark(#c0c6ca, #2a2e31);
+  --ink:   light-dark(#131517, #e6e9eb);   --muted: light-dark(#596066, #9aa1a6);
+  --brass: #00c2b8; --fill: light-dark(#00a19b, #13bdb5); --on-fill: #061a19;
+  --accent: light-dark(#007470, #3fd0c8);
+  --tab-line: var(--brass);
+}
+/* ── McLaren — Anthracite band, pale page, Papaya ── */
+[data-scheme=mclaren] {
+  --band:  light-dark(#1b1c1f, #111113);   --band-ink: #f5f5f5;
+  --bg:    light-dark(#f1f1f0, #0f0f10);   --paper: light-dark(#fcfcfc, #18181a);
+  --soft:  light-dark(#e6e7e7, #202022);   --line:  light-dark(#d2d4d5, #2d2d30);
+  --ink:   light-dark(#1b1c1f, #ededee);   --muted: light-dark(#606266, #a0a2a6);
+  --brass: #ff8000; --fill: light-dark(#ff8000, #ff8f1f); --on-fill: #1b1c1f;
+  --accent: light-dark(#b05200, #ffa04a);
+  --tab-line: var(--brass);
+}
+/* ── Volvo Rally — Polestar Cyan band, Arctic White page, Swedish Yellow ──
+   White on #00A6C8 is ~2.9:1, so in light mode the band carries near-black
+   text; after dark the cyan deepens enough for white. */
+[data-scheme=volvo] {
+  --band:  light-dark(#00a6c8, #00627a);   --band-ink: light-dark(#06202a, #f1f3f2);
+  --bg:    light-dark(#f1f3f2, #0c1316);   --paper: light-dark(#fcfdfd, #131c20);
+  --soft:  light-dark(#e5eaea, #1a2529);   --line:  light-dark(#d0d9da, #26343a);
+  --ink:   light-dark(#0f1c22, #e6eef0);   --muted: light-dark(#55666c, #96a7ac);
+  --brass: #f2c300; --fill: light-dark(#f2c300, #f5cc1f); --on-fill: #14212a;
+  --accent: light-dark(#806400, #f7d34a);
+  --tab-line: var(--brass);
+}
+/* ── Audi RS — Nardo Grey band (Mythos Black after dark), pale Nardo page, RS Red ── */
+[data-scheme=audi] {
+  --band:  light-dark(#92999c, #202427);   --band-ink: light-dark(#121517, #eef0f1);
+  --bg:    light-dark(#eceeef, #121416);   --paper: light-dark(#fbfbfc, #1a1d20);
+  --soft:  light-dark(#e0e3e5, #23272a);   --line:  light-dark(#cdd2d4, #2e3236);
+  --ink:   light-dark(#202427, #e8ebec);   --muted: light-dark(#5a6165, #9ba1a5);
+  --brass: light-dark(#b8131a, #f0444a); --fill: light-dark(#d71920, #e8343a); --on-fill: #ffffff;
+  --accent: light-dark(#b3141a, #ff6a6e);
+  --tab-line: var(--brass);
+}
+
 :root {
   color-scheme: light dark;
-  --bg:    light-dark(#eef3f7, #0e161e);
-  --paper: light-dark(#ffffff, #16212c);
-  --ink:   light-dark(#14202b, #e6edf3);
-  --muted: light-dark(#5b6b7a, #94a5b5);
-  --line:  light-dark(#d9e2ea, #26343f);
-  --band:  light-dark(#2f6d9e, #1b4568);
-  --seen:  light-dark(#2f6d9e, #80b7e2);
+  --seen:  var(--accent);            /* older name, still used below */
   --red:   light-dark(#c8372b, #ff7a6b);
   --green: light-dark(#2f7d5b, #74c99e);
   --gold2: light-dark(#8a6a14, #e0bf6a);
-  --soft:  light-dark(#f5f8fb, #1b2834);
   --cream-dark: var(--soft);
   --border: var(--line);
   --r-sm: 8px; --r-md: 12px;
 }
+/* Light / Dark / Auto from Settings → Look. Set on body too, so it wins over
+   anything a host page does to the root. */
+:root[data-mode=light], :root[data-mode=light] body { color-scheme: light !important; }
+:root[data-mode=dark],  :root[data-mode=dark]  body { color-scheme: dark !important; }
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -31,38 +142,43 @@ button { font-family: inherit; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 max(4vw, 16px); }
 
 /* ── Header band ─────────────────────────────────────────────── */
-header.band { background: var(--band); color: #fff; padding: calc(24px + env(safe-area-inset-top)) 0 0; }
+header.band { background: var(--band); color: var(--band-ink); padding: calc(24px + env(safe-area-inset-top)) 0 0; }
 h1 { font: 700 44px/1.05 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; margin: 0; }
 .date { opacity: .85; font-weight: 500; }
 .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
 .count { font: 600 20px/1.1 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; text-align: right; }
 .count b { font-size: 34px; }
 .strip { display: flex; gap: 4px; margin-top: 16px; height: 12px; }
-.strip i { flex: 1; border-radius: 3px; background: rgba(255,255,255,.22); }
-.strip i.on { background: #fff; animation: pop .35s ease-out; }
+.strip i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--band-ink) 22%, transparent); }
+.strip i.on { background: var(--brass); animation: pop .35s ease-out; }
 @keyframes pop { from { transform: scaleY(.3); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .strip i.on { animation: none; } }
 
 .navrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 nav { display: flex; gap: 4px; }
 nav button {
-  background: transparent; color: #fff; border: 0; border-bottom: 3px solid transparent;
+  position: relative;
+  background: transparent; color: var(--band-ink); border: 0; border-bottom: 3px solid transparent;
   font: 600 17px Barlow, system-ui, sans-serif; padding: 8px 12px; min-height: 44px; cursor: pointer; opacity: .8;
 }
-nav button[aria-current="true"] { border-color: #fff; opacity: 1; }
+nav button[aria-current="true"] { opacity: 1; }
+nav button[aria-current="true"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px;
+  background: var(--tab-line, var(--brass));
+}
 .navtools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .icon-btn {
-  background: transparent; border: 0; color: #fff; width: 44px; height: 44px;
+  background: transparent; border: 0; color: var(--band-ink); width: 44px; height: 44px;
   border-radius: 10px; display: grid; place-items: center; cursor: pointer;
 }
-.icon-btn:hover { background: rgba(255,255,255,.12); }
+.icon-btn:hover { background: color-mix(in srgb, var(--band-ink) 12%, transparent); }
 .sync-pill {
-  background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--band-ink) 14%, transparent); color: var(--band-ink); border: 0; border-radius: 999px;
   font: 500 14px Barlow, system-ui, sans-serif; padding: 4px 12px; min-height: 32px; cursor: pointer; white-space: nowrap;
 }
-.sync-pill::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: rgba(255,255,255,.6); vertical-align: 1px; }
-.sync-pill.ok::before   { background: #8fe0b4; }
-.sync-pill.busy::before { background: #fff; animation: blink 1s infinite; }
+.sync-pill::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: color-mix(in srgb, var(--band-ink) 55%, transparent); vertical-align: 1px; }
+.sync-pill.ok::before   { background: #8fe0b4; box-shadow: 0 0 0 1px color-mix(in srgb, var(--band-ink) 35%, transparent); }
+.sync-pill.busy::before { background: var(--brass); animation: blink 1s infinite; }
 .sync-pill.bad::before  { background: #ff9a8f; }
 @keyframes blink { 50% { opacity: .3; } }
 
@@ -76,7 +192,7 @@ nav button[aria-current="true"] { border-color: #fff; opacity: 1; }
 }
 textarea { resize: vertical; min-height: 72px; }
 .input-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
-:focus-visible { outline: 3px solid var(--seen); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -84,7 +200,7 @@ textarea { resize: vertical; min-height: 72px; }
   border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; white-space: nowrap;
 }
 .btn:disabled { opacity: .5; cursor: default; }
-.btn-primary, .btn.pri { background: var(--band); border-color: var(--band); color: #fff; }
+.btn-primary, .btn.pri { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
 .btn-ghost { background: transparent; border-color: transparent; }
 .btn-outline { background: transparent; }
 .btn-sm { min-height: 38px; padding: 0 12px; font-size: 15px; }
@@ -111,9 +227,9 @@ form.add { display: grid; gap: 8px; margin: 18px 0; }
 .add-row { display: flex; gap: 8px; }
 .link-btn {
   justify-self: start; background: none; border: 0; padding: 4px 2px; min-height: 36px;
-  color: var(--seen); font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer;
+  color: var(--accent); font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer;
 }
-.desc { background: var(--soft); border-left: 3px solid var(--seen); border-radius: 8px; padding: 10px 12px; }
+.desc { background: var(--soft); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 12px; }
 .desc-label { font-size: 13px; font-weight: 600; color: var(--muted); }
 .desc p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 form.edit { display: grid; gap: 6px; }
@@ -121,16 +237,16 @@ form.edit { display: grid; gap: 6px; }
 form.edit .form-label { margin: 4px 0 0; }
 .list { display: grid; gap: 10px; margin: 0; padding: 0 0 48px; list-style: none; }
 .card { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
-.card.open { border-color: var(--seen); }
+.card.open { border-color: var(--accent); }
 .head {
   display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 4px 12px; width: 100%;
   text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 14px 16px; cursor: pointer;
 }
 .tick {
   grid-row: span 3; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line);
-  margin-top: 2px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 15px;
+  margin-top: 2px; display: grid; place-items: center; color: var(--on-fill); font-weight: 700; font-size: 15px;
 }
-.seen .tick { background: var(--seen); border-color: var(--seen); }
+.seen .tick { background: var(--fill); border-color: var(--fill); }
 .t { font: 600 22px/1.15 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; overflow-wrap: anywhere; }
 .meta { font-size: 14px; color: var(--muted); }
 .meta .late { color: var(--red); font-weight: 600; }
@@ -140,7 +256,7 @@ form.edit .form-label { margin: 4px 0 0; }
 .log li { padding: 6px 0 10px 14px; position: relative; }
 .log li::before {
   content: ""; position: absolute; left: -6px; top: 13px; width: 10px; height: 10px;
-  border-radius: 50%; background: var(--paper); border: 2px solid var(--seen);
+  border-radius: 50%; background: var(--paper); border: 2px solid var(--accent);
 }
 .log time { font-size: 13px; color: var(--muted); font-weight: 600; }
 .log p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -209,7 +325,7 @@ form.edit .form-label { margin: 4px 0 0; }
 .pp-warn { color: var(--gold2); font-weight: 500; margin: 0 0 8px; }
 .pp-err  { color: var(--red); font-weight: 600; min-height: 1.2em; margin: 0 0 8px; font-size: 15px; }
 #pp-forgot { margin-right: auto; }
-input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--band); }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--fill); }
 
 /* ── Morning reminder settings ───────────────────────────────── */
 .rem-switch { font-weight: 600; min-height: 36px; }
@@ -222,12 +338,12 @@ select.input { appearance: auto; min-height: 46px; }
   display: grid; place-items: center; min-height: 44px; padding: 0 2px; border-radius: 10px;
   border: 1.5px solid var(--line); font-weight: 600; font-size: 15px; color: var(--muted); background: var(--paper);
 }
-.days input:checked + span { background: var(--band); border-color: var(--band); color: #fff; }
-.days input:focus-visible + span { outline: 3px solid var(--seen); outline-offset: 2px; }
+.days input:checked + span { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+.days input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .rem-msg { margin: 0; font-size: 15px; font-weight: 500; min-height: 1.2em; }
 .rem-msg.bad { color: var(--red); }
 .rem-msg.good { color: var(--green); }
-.settings-section a { color: var(--seen); }
+.settings-section a { color: var(--accent); }
 
 /* ── Nag options ─────────────────────────────────────────────── */
 .nag { display: grid; gap: 10px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--soft); }
@@ -236,7 +352,7 @@ select.input { appearance: auto; min-height: 46px; }
 .nag-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 /* ── Settings tabs ───────────────────────────────────────────── */
-.tabs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px; margin: 6px 20px 6px; padding: 4px; background: var(--soft); border-radius: 12px; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; margin: 6px 20px 6px; padding: 4px; background: var(--soft); border-radius: 12px; }
 .tab {
   min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted);
   font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer; padding: 0 6px; white-space: nowrap;
@@ -248,3 +364,20 @@ select.input { appearance: auto; min-height: 46px; }
 @media (max-width: 600px) { #modal-settings .modal { max-height: calc(100dvh - 24px); } }
 @media (max-width: 420px) { .tabs { margin-inline: 14px; } .tab { font-size: 14px; padding: 0 2px; } }
 #modal-settings .tab-panel > .settings-section:first-child { padding-top: 10px; }
+
+/* ── Look: colourway picker ──────────────────────────────────── */
+.schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.scheme-card {
+  display: grid; gap: 6px; align-content: start; text-align: left; cursor: pointer; padding: 8px; border-radius: 12px;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--line); font: inherit; min-height: 44px;
+}
+.scheme-card[aria-pressed="true"] { border-color: var(--fill); box-shadow: 0 0 0 1px var(--fill); }
+.scheme-chips { display: grid; grid-template-columns: 1.4fr 1fr 1fr; height: 30px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); }
+.scheme-chips span:nth-child(1) { background: var(--band); }
+.scheme-chips span:nth-child(2) { background: var(--bg); }
+.scheme-chips span:nth-child(3) { background: var(--fill); }
+.scheme-name { font-weight: 600; font-size: 15px; line-height: 1.2; }
+.scheme-tag  { font-size: 13px; color: var(--muted); line-height: 1.3; }
+.seg { display: inline-flex; background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
