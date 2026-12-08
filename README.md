@@ -18,7 +18,8 @@ No build tools, no npm, no framework. Static files on GitHub Pages and a Cloudfl
 - **Copy history**: copies an item's title, description and every update, timestamped and oldest first, as plain text — ready to paste into a ticket, email or status report. Works on active and archived items.
 - **Morning reminder** (optional): your Worker sends a "Time to make your rounds" notification through [ntfy](https://ntfy.sh) at a time, days and timezone you choose in Settings. One ntfy subscription reaches your phone and desktop. Includes **Send test**.
 - **Backup/Export**: Settings → Backup/Export copies every item and note as JSON, or downloads it as a `.json` file.
-- **Settings** is split into **General** (account, sync, Worker URL, encryption), **Reminders** and **Backup/Export** tabs, and reopens on the last tab used.
+- **Look**: ten colourways — Blue Scrubs (the default) and Pink Scrubs, plus the same car-brand set as Recall: Polestar, Ferrari, Porsche GT3 RS, BMW M (with the M stripe), Mercedes-AMG, McLaren, Audi RS and Volvo Rally — each with light and dark versions, and an Auto / Light / Dark switch. Saved per browser and applied before the page draws.
+- **Settings** is split into **General** (account, sync, Worker URL, encryption), **Reminders**, **Look** and **Backup/Export** tabs, and reopens on the last tab used.
 - **Light and dark mode** follow the system setting.
 
 ### Accounts and sync
