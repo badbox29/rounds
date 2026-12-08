@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.6.1';
+const APP_VERSION         = '2.7.1';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -830,7 +830,7 @@ function renderEncryptionSection() {
 
 // Settings is split into tabs; it reopens on the last one used. The reminder
 // tab loads its settings from the Worker only when it's shown.
-const SETTINGS_TABS = ['general', 'reminders', 'backup'];
+const SETTINGS_TABS = ['general', 'reminders', 'look', 'backup'];
 const TAB_KEY = 'rounds_settings_tab';
 
 function setSettingsTab(name) {
@@ -844,6 +844,7 @@ function setSettingsTab(name) {
   }
   try { localStorage.setItem(TAB_KEY, name); } catch {}
   if (name === 'reminders') renderReminderSection();
+  if (name === 'look') renderLook();
   document.querySelector('#modal-settings .modal-body').scrollTop = 0;
 }
 
@@ -1270,6 +1271,67 @@ async function reportStatus() {
     if (!res.ok) App.nag.lastKey = null;
   } catch { App.nag.lastKey = null; }
 }
+
+// ── Look: colourway + light/dark ──────────────────────────────────
+// Same colourways as Recall. Saved per browser (keys deliberately not
+// "rounds_"-prefixed, so a guest reset doesn't wipe them); index.html applies
+// them before first paint.
+const SCHEMES = [
+  ['rounds',   'Blue Scrubs',    'Ceil blue & chart white'],
+  ['pink',     'Pink Scrubs',    'Rose & blush white'],
+  ['polestar', 'Polestar',       'Void, Snow & Swedish Gold'],
+  ['ferrari',  'Ferrari',        'Rosso Corsa & Giallo Modena'],
+  ['porsche',  'Porsche GT3 RS', 'Graphite, GT Silver & Python Green'],
+  ['bmw',      'BMW M',          'M navy & M Blue, with the stripe'],
+  ['amg',      'Mercedes-AMG',   'Obsidian, Silver Arrows & teal'],
+  ['mclaren',  'McLaren',        'Anthracite & Papaya'],
+  ['audi',     'Audi RS',        'Nardo Grey & RS Red'],
+  ['volvo',    'Volvo Rally',    'Polestar Cyan & Swedish Yellow'],
+];
+const LOOK_SCHEME = 'rounds-look-scheme', LOOK_MODE = 'rounds-look-mode';
+const currentScheme = () => document.documentElement.dataset.scheme || 'rounds';
+const currentMode   = () => document.documentElement.dataset.mode || 'auto';
+
+function updateThemeColor() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const band = document.querySelector('header.band');
+  if (meta && band) meta.content = getComputedStyle(band).backgroundColor;
+}
+
+function applyLook(scheme, mode) {
+  const r = document.documentElement;
+  if (!SCHEMES.some(([id]) => id === scheme)) scheme = 'rounds';
+  if (scheme === 'rounds') delete r.dataset.scheme; else r.dataset.scheme = scheme;
+  if (mode === 'light' || mode === 'dark') r.dataset.mode = mode; else delete r.dataset.mode;
+  try {
+    localStorage.setItem(LOOK_SCHEME, scheme);
+    localStorage.setItem(LOOK_MODE, mode === 'light' || mode === 'dark' ? mode : 'auto');
+  } catch {}
+  updateThemeColor();
+  renderLook();
+}
+
+function renderLook() {
+  const cur = currentScheme();
+  // Each card wears its own scheme, so the chips show that scheme's colours.
+  $('schemes').innerHTML = SCHEMES.map(([id, name, tag]) =>
+    `<button type="button" class="scheme-card" data-scheme="${id}" data-pick="${id}" aria-pressed="${id === cur}">`
+    + `<span class="scheme-chips" aria-hidden="true"><span></span><span></span><span></span></span>`
+    + `<span class="scheme-name">${esc(name)}</span><span class="scheme-tag">${esc(tag)}</span></button>`).join('');
+  const mode = currentMode();
+  $('mode-seg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+}
+
+$('schemes').addEventListener('click', e => {
+  const c = e.target.closest('[data-pick]');
+  if (c) applyLook(c.dataset.pick, currentMode());
+});
+$('mode-seg').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]');
+  if (b) applyLook(currentScheme(), b.dataset.mode);
+});
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeColor); } catch {}
+updateThemeColor();
 
 // ── Passphrase dialog ─────────────────────────────────────────────
 // Modes: set (first time, or upgrading an unencrypted account), enter (a new
