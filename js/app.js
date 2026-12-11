@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.8.0';
+const APP_VERSION         = '2.8.1';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -520,15 +520,27 @@ function appConfirm({ title, message, confirmLabel = 'OK', danger = false, copyV
     $('confirm-copy-value').textContent = copyValue;
     const ok = $('confirm-ok');
     ok.textContent = confirmLabel;
-    ok.style.background = ok.style.borderColor = danger ? 'var(--red)' : '';
+    // A fixed red with white text reads in every colourway, light or dark.
+    ok.style.background = ok.style.borderColor = danger ? '#c8372b' : '';
+    ok.style.color = danger ? '#ffffff' : '';
+    const overlay = $('modal-confirm');
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+    const onBackdrop = e => { if (e.target === overlay) done(false); };
     const done = v => {
       closeModal('modal-confirm');
       ok.onclick = $('confirm-cancel').onclick = null;
+      document.removeEventListener('keydown', onKey);
+      overlay.removeEventListener('click', onBackdrop);
       resolve(v);
     };
     ok.onclick = () => done(true);
     $('confirm-cancel').onclick = () => done(false);
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', onBackdrop);
     openModal('modal-confirm');
+    // Safe default: Enter or a stray tap lands on Cancel, not on the action.
+    // Focus moves immediately, so a quick Enter can't reach the button behind.
+    (danger ? $('confirm-cancel') : ok).focus();
   });
 }
 
@@ -728,8 +740,17 @@ function onMainClick(e) {
     View.open.delete(id); saveTask(id, t);
     toast('Back on rounds', restore);
   } else if (act === 'delete') {
-    View.open.delete(id); removeTask(id);
-    toast(`Deleted “${it.title}”`, restore);
+    const n = (it.notes || []).length;
+    appConfirm({
+      title: 'Delete this item?',
+      message: `“${it.title}”${n ? ` and its ${n} note${n === 1 ? '' : 's'}` : ''} will be deleted from every device you sync with.`
+        + (it.status === 'done' ? '' : '\n\nIf it’s finished, Mark done & archive keeps its history instead.'),
+      confirmLabel: 'Delete', danger: true,
+    }).then(go => {
+      if (!go || !App.data.items[id]) return;
+      View.open.delete(id); removeTask(id);
+      toast(`Deleted “${it.title}”`, restore);
+    });
   } else if (act === 'delnote') {
     const nid = b.dataset.n;
     const gone = (it.notes || []).find(n => n.id === nid);
