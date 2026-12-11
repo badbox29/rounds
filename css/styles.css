@@ -381,3 +381,9 @@ select.input { appearance: auto; min-height: 46px; }
 .seg { display: inline-flex; background: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 15px Barlow, system-ui, sans-serif; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--fill); color: var(--on-fill); }
+
+/* ── Final status ────────────────────────────────────────────── */
+form.close-form { display: grid; gap: 6px; padding: 12px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--soft); }
+form.close-form .form-label { margin: 0; }
+.final-tag { display: inline-block; margin-left: 8px; font: 600 12px Barlow, system-ui, sans-serif; padding: 1px 8px; border-radius: 999px; background: var(--fill); color: var(--on-fill); vertical-align: 1px; }
+.log li.final::before { background: var(--accent); }
