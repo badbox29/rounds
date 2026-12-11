@@ -11,7 +11,7 @@ No build tools, no npm, no framework. Static files on GitHub Pages and a Cloudfl
 - **Today's rounds**: items you haven't checked in on today float to the top. Each card shows how long it's been open ("Day 12"), when you last checked in, and a preview of the latest note. Anything not seen since yesterday or earlier is flagged in red.
 - **Daily notes**: tap an item, write a note, **Log note** (Cmd/Ctrl+Enter works too). **Seen, no notes** counts as a check-in when there's nothing to say. Notes build into a timeline per item.
 - **Progress strip**: the header fills in one segment per item as you check in, with a "3 of 7 seen today" count.
-- **Done & archive**: **Mark done & archive** moves an item to the Archive tab with all its notes. The archive is searchable by title and note text, and items can go back on rounds.
+- **Done & archive**: **Mark done & archive** asks for an optional **final status** (labelled *Final* in the log and in Copy history; leave it blank to skip), then moves an item to the Archive tab with all its notes. The archive is searchable by title and note text, and items can go back on rounds.
 - **Undo** on check-ins, archiving, deleting and note removal. It still works after the change has synced.
 - **Descriptions**: give an item an optional description — completion requirements, what done looks like — when you add it (**+ Add a description**) or later with **Edit**. It shows at the top of the open card (and as the preview until the first note), and archive search covers it.
 - **Edit** (title and description) and **delete** items, remove individual notes.
