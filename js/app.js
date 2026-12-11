@@ -8,7 +8,7 @@
  */
 'use strict';
 
-const APP_VERSION         = '2.7.1';
+const APP_VERSION         = '2.8.0';
 // The Worker URL is never built in. Each browser stores its own (entered in
 // the setup wizard or Settings) in localStorage, so anyone can run this page
 // from the same GitHub repo against their own private Worker. It is never
@@ -68,7 +68,7 @@ const App = {
 };
 const View = {
   tab: location.hash === '#archive' ? 'archive' : 'rounds',
-  open: new Set(), drafts: {}, editing: null, addDesc: false, q: '',
+  open: new Set(), drafts: {}, editing: null, closing: null, addDesc: false, q: '',
 };
 
 // ── Data shape ────────────────────────────────────────────────────
@@ -569,7 +569,7 @@ function historyText(it) {
   if (!notes.length) lines.push('(no updates yet)');
   for (const n of notes) {
     const text = (n.text || '').trim();
-    lines.push(`${stamp(n.at)} — ${text ? text.replace(/\n+/g, '\n    ') : '(checked in, no notes)'}`);
+    lines.push(`${stamp(n.at)} — ${n.final ? 'Final: ' : ''}${text ? text.replace(/\n+/g, '\n    ') : '(checked in, no notes)'}`);
   }
   return lines.join('\n');
 }
@@ -600,7 +600,7 @@ function card(id, it, archived) {
   let body = '';
   if (isOpen) {
     const log = notes.length
-      ? `<ol class="log">${notes.map(x => `<li><button class="x" type="button" data-act="delnote" data-n="${esc(x.id)}" aria-label="Remove note">Remove</button><time>${esc(fmt(x.at))}</time><p class="${x.text ? '' : 'empty'}">${x.text ? esc(x.text) : 'Checked in, no notes'}</p></li>`).join('')}</ol>`
+      ? `<ol class="log">${notes.map(x => `<li${x.final ? ' class="final"' : ''}><button class="x" type="button" data-act="delnote" data-n="${esc(x.id)}" aria-label="Remove note">Remove</button><time>${esc(fmt(x.at))}</time>${x.final ? '<span class="final-tag">Final</span>' : ''}<p class="${x.text ? '' : 'empty'}">${x.text ? esc(x.text) : 'Checked in, no notes'}</p></li>`).join('')}</ol>`
       : '<p class="meta" style="margin:0">No notes yet.</p>';
     // Title + description editor. Drafts survive re-renders from sync.
     const editing = View.editing === id;
@@ -612,7 +612,9 @@ function card(id, it, archived) {
     const historyBtn = `<button class="btn btn-ghost" type="button" data-act="copy-history" title="Copy this item’s timestamped history"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>Copy history</button>`;
     body = archived
       ? `<div class="body">${top}${log}<div class="actions"><button class="btn pri" type="button" data-act="reopen">Put back on rounds</button>${editBtn}${historyBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`
-      : `<div class="body">${top}<form data-act="note"><textarea id="n-${sid}" placeholder="What’s the status today?" aria-label="Today’s note">${esc(View.drafts[id] || '')}</textarea><div class="note-row"><button class="btn pri">Log note</button><button type="button" class="btn" data-act="touch">Seen, no notes</button></div></form>${log}<div class="actions"><button class="btn" type="button" data-act="done">Mark done &amp; archive</button>${editBtn}${historyBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`;
+      : View.closing === id
+        ? `<div class="body">${top}<form class="close-form" data-act="close-save"><label class="form-label" for="f-${sid}">Final status <span class="muted" style="font-weight:400">(optional)</span></label><textarea id="f-${sid}" placeholder="Where did it end up? Leave blank to archive without a note.">${esc(View.drafts['f:' + id] || '')}</textarea><div class="note-row"><button class="btn pri">Archive</button><button type="button" class="btn btn-ghost" data-act="close-cancel">Cancel</button></div></form>${log}</div>`
+        : `<div class="body">${top}<form data-act="note"><textarea id="n-${sid}" placeholder="What’s the status today?" aria-label="Today’s note">${esc(View.drafts[id] || '')}</textarea><div class="note-row"><button class="btn pri">Log note</button><button type="button" class="btn" data-act="touch">Seen, no notes</button></div></form>${log}<div class="actions"><button class="btn" type="button" data-act="done">Mark done &amp; archive</button>${editBtn}${historyBtn}<button class="btn red btn-ghost" type="button" data-act="delete">Delete</button></div></div>`;
   }
   return `<li class="card${seen ? ' seen' : ''}${isOpen ? ' open' : ''}" data-id="${sid}"><button class="head" type="button" data-act="toggle" aria-expanded="${isOpen}"><span class="tick">${seen ? '✓' : ''}</span><span class="t">${esc(it.title)}</span><span class="meta">${meta}</span>${isOpen ? '' : (n && n.text ? `<span class="peek">${esc(n.text)}</span>` : (it.description ? `<span class="peek">${esc(it.description)}</span>` : ''))}</button>${body}</li>`;
 }
@@ -701,6 +703,7 @@ function onMainClick(e) {
   if (act === 'toggle') {
     View.open.has(id) ? View.open.delete(id) : View.open.add(id);
     if (View.editing === id && !View.open.has(id)) clearEdit(id);
+    if (View.closing === id && !View.open.has(id)) View.closing = null;
     render();
     if (View.open.has(id) && matchMedia('(hover: hover)').matches) $('n-' + id)?.focus();
     return;
@@ -711,9 +714,15 @@ function onMainClick(e) {
 
   if (act === 'touch') logNote(id, '');
   else if (act === 'done') {
-    const t = clone(it); t.status = 'done'; t.doneAt = Date.now();
-    View.open.delete(id); saveTask(id, t);
-    toast(`Archived “${it.title}”`, restore);
+    // Ask for an optional final status first; the form's Archive does the rest.
+    View.closing = id;
+    if (View.editing === id) clearEdit(id);
+    render();
+    $('f-' + id)?.focus();
+  } else if (act === 'close-cancel') {
+    View.closing = null;
+    delete View.drafts['f:' + id];
+    render();
   } else if (act === 'reopen') {
     const t = clone(it); t.status = 'active'; delete t.doneAt;
     View.open.delete(id); saveTask(id, t);
@@ -774,6 +783,17 @@ function onMainSubmit(e) {
   if (act === 'note') {
     const v = $('n-' + id).value;
     if (v.trim()) logNote(id, v);
+  } else if (act === 'close-save') {
+    const text = ($('f-' + id)?.value || '').trim();
+    const before = clone(it), t = clone(it), now = Date.now();
+    if (text) t.notes = [...(t.notes || []), { id: newId(), at: now, text, final: true }];
+    t.status = 'done';
+    t.doneAt = now;
+    View.closing = null;
+    delete View.drafts['f:' + id];
+    View.open.delete(id);
+    saveTask(id, t);
+    toast(`Archived “${it.title}”`, () => saveTask(id, clone(before)));
   } else if (act === 'edit-save') {
     const title = $('r-' + id).value.trim();
     const desc  = $('d-' + id).value.trim();
@@ -794,12 +814,13 @@ function onMainInput(e) {
   else if (t.id === 'newDesc') View.drafts.__newDesc = t.value;
   else if (t.id.startsWith('r-')) View.drafts['t:' + t.id.slice(2)] = t.value;
   else if (t.id.startsWith('d-')) View.drafts['d:' + t.id.slice(2)] = t.value;
+  else if (t.id.startsWith('f-')) View.drafts['f:' + t.id.slice(2)] = t.value;
   else if (t.id === 'search') { View.q = t.value; render(); }
   else if (t.id.startsWith('n-')) View.drafts[t.id.slice(2)] = t.value;
 }
 
 function setTab(tab) {
-  View.tab = tab; View.open.clear();
+  View.tab = tab; View.open.clear(); View.closing = null;
   if (View.editing) clearEdit(View.editing);
   try { history.replaceState(null, '', tab === 'archive' ? '#archive' : location.pathname + location.search); } catch {}
   render();
